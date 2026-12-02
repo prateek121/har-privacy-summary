@@ -6,6 +6,18 @@ Before sharing a browser network capture, count the entries that contain common 
 
 Run `python3 tool.py examples/example.har`. The JSON output reports one entry with a query and one with a captured response body. Each category counts entries, so several matching headers on one entry count once. Empty recorded bodies still count. Cookie detection includes cookie arrays and standard Cookie and Set-Cookie headers.
 
+## Prepare a support ticket
+
+In Chrome DevTools, open the Network panel, reproduce the issue, and choose **Export HAR (sanitized)** in the toolbar. This export filters common credential headers. URLs, query parameters and bodies may still hold sensitive information. [Chrome DevTools export guide](https://developer.chrome.com/docs/devtools/network/reference/#save-as-har)
+
+Summarize the exported file locally and paste the resulting six counts into your ticket:
+
+```sh
+python3 tool.py --support-summary capture.har
+```
+
+Run the command with `examples/example.har` to preview the format. A summary describes the capture and does not redact the original file.
+
 ## Limits
 
 A HAR can also contain private information in hostnames, URL paths, custom headers and arbitrary extensions. A zero count cannot certify a capture for sharing. Review or redact the actual file separately. This tool reads the capture into memory and leaves it intact. Exit 0 indicates a completed summary and exit 2 indicates an input error.

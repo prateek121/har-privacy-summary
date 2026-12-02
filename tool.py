@@ -36,6 +36,8 @@ def summarize(document):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("har")
+    parser.add_argument("--support-summary", action="store_true",
+                        help="print a plain-text count summary for a support ticket")
     args = parser.parse_args()
     try:
         with open(args.har, encoding="utf-8-sig") as source:
@@ -43,7 +45,16 @@ def main():
     except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
         print("Cannot read or interpret HAR input.", file=sys.stderr)
         return 2
-    print(json.dumps(result, sort_keys=True))
+    if args.support_summary:
+        labels = (("entries", "Total entries"), ("cookies", "Entries with cookies"),
+                  ("authorization", "Entries with authorization headers"),
+                  ("query", "Entries with query parameters"),
+                  ("request_body", "Entries with request bodies"),
+                  ("response_body", "Entries with response bodies"))
+        for key, label in labels:
+            print(f"{label}: {result[key]}")
+    else:
+        print(json.dumps(result, sort_keys=True))
     return 0
 
 
