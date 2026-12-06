@@ -1,5 +1,28 @@
 # HAR Privacy Summary
 
+Prepare a count-only browser capture summary for a support ticket. A completed summary exits 0.
+
+## Use in CI or automation
+
+From the repository root, run the bundled example:
+
+```sh
+python3 tool.py --support-summary examples/example.har
+```
+
+Expected result:
+
+```text
+Total entries: 1
+Entries with cookies: 0
+Entries with authorization headers: 0
+Entries with query parameters: 1
+Entries with request bodies: 0
+Entries with response bodies: 1
+```
+
+## Usage details
+
 Before sharing a browser network capture, count the entries that contain common disclosure channels. This offline tool prints only fixed category names and aggregate counts. The original HAR stays on disk.
 
 ## Try it
