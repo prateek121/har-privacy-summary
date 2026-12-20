@@ -12,12 +12,14 @@ def objects(parent, key):
     return items
 
 
-def summarize(document):
+def summarize(document, *, include_fragments=False):
     entries = document["log"]["entries"]
     if not isinstance(entries, list):
         raise ValueError
     counts = dict.fromkeys(("entries", "cookies", "authorization", "query",
                             "request_body", "response_body"), 0)
+    if include_fragments:
+        counts["fragment"] = 0
     for entry in entries:
         request, response = entry["request"], entry["response"]
         url = urlsplit(request["url"])
@@ -29,6 +31,8 @@ def summarize(document):
         if not all(isinstance(target, str) for target in targets):
             raise ValueError
         redirect_query = any(urlsplit(target).query for target in targets)
+        if include_fragments:
+            counts["fragment"] += bool(url.fragment or any(urlsplit(t).fragment for t in targets))
         names = {item["name"].lower() for item in headers}
         cookies = objects(request, "cookies") + objects(response, "cookies")
         counts["entries"] += 1
@@ -45,10 +49,12 @@ def main():
     parser.add_argument("har")
     parser.add_argument("--support-summary", action="store_true",
                         help="print a plain-text count summary for a support ticket")
+    parser.add_argument("--include-fragments", action="store_true",
+                        help="also count entries with nonempty URL fragments")
     args = parser.parse_args()
     try:
         with open(args.har, encoding="utf-8-sig") as source:
-            result = summarize(json.load(source))
+            result = summarize(json.load(source), include_fragments=args.include_fragments)
     except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
         print("Cannot read or interpret HAR input.", file=sys.stderr)
         return 2
@@ -58,6 +64,8 @@ def main():
                   ("query", "Entries with query parameters"),
                   ("request_body", "Entries with request bodies"),
                   ("response_body", "Entries with response bodies"))
+        if args.include_fragments:
+            labels += (("fragment", "Entries with URL fragments"),)
         for key, label in labels:
             print(f"{label}: {result[key]}")
     else:

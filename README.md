@@ -43,6 +43,16 @@ python3 tool.py --support-summary capture.har
 
 Run the command with `examples/example.har` to preview the format. A summary describes the capture and does not redact the original file.
 
+## Reviewing login redirects
+
+To include a seventh count for nonempty URL fragments, run the following command.
+
+```sh
+python3 tool.py --support-summary --include-fragments capture.har
+```
+
+The check counts each entry once across the request URL, response `redirectURL` and response `Location` headers. In JSON mode the optional key is `fragment`. [Some OAuth flows](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.1.2) put tokens after `#`. Ordinary page anchors and application routes also count. Review these entries locally before sharing a capture. The tool does not inspect the fragment for credentials or print its value.
+
 ## Limits
 
 A HAR can also contain private information in hostnames, URL paths, custom headers and arbitrary extensions. A zero count cannot certify a capture for sharing. Review or redact the actual file separately. This tool reads the capture into memory and leaves it intact. Exit 0 indicates a completed summary and exit 2 indicates an input error.

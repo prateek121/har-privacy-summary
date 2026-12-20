@@ -99,3 +99,29 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(summary.returncode, 0)
                 self.assertNotIn("canary", summary.stdout + summary.stderr)
                 self.assertIn(f"Entries with query parameters: {expected}", summary.stdout)
+
+    def test_optional_fragment_counts(self):
+        import json
+        targets = ["/cb#access_token=canary", "/cb#code=canary", "/cb#id_token=canary",
+                   "/cb#section", "/cb#/settings", "/cb#", "/cb?x=1", "/cb%23section"]
+        entries = [{"request": {"url": "/"}, "response": {
+            "redirectURL": target, "headers": [{"name": "Location", "value": target}]}}
+            for target in targets]
+        entries.extend([
+            {"request": {"url": "/#canary"}, "response": {}},
+            {"request": {"url": "/"}, "response": {"redirectURL": "/#canary"}},
+            {"request": {"url": "/"}, "response": {
+                "headers": [{"name": "LOCATION", "value": "/#canary"}]}},
+        ])
+        path = self.input_file(json.dumps({"log": {"entries": entries}}).encode())
+        default = json.loads(self.run_tool(path).stdout)
+        self.assertNotIn("fragment", default)
+        self.assertEqual(default["query"], 1)
+        result = self.run_tool("--include-fragments", path)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(json.loads(result.stdout), dict(default, fragment=8))
+        summary = self.run_tool("--support-summary", "--include-fragments", path)
+        self.assertEqual(summary.returncode, 0)
+        self.assertEqual(summary.stdout.splitlines()[-1], "Entries with URL fragments: 8")
+        for output in (result, summary):
+            self.assertNotIn("canary", output.stdout + output.stderr)
