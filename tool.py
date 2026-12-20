@@ -21,13 +21,20 @@ def summarize(document):
     for entry in entries:
         request, response = entry["request"], entry["response"]
         url = urlsplit(request["url"])
-        headers = objects(request, "headers") + objects(response, "headers")
+        response_headers = objects(response, "headers")
+        headers = objects(request, "headers") + response_headers
+        targets = [response.get("redirectURL", "")]
+        targets.extend(h.get("value", "") for h in response_headers
+                       if h["name"].lower() == "location")
+        if not all(isinstance(target, str) for target in targets):
+            raise ValueError
+        redirect_query = any(urlsplit(target).query for target in targets)
         names = {item["name"].lower() for item in headers}
         cookies = objects(request, "cookies") + objects(response, "cookies")
         counts["entries"] += 1
         counts["cookies"] += bool(cookies or names & {"cookie", "set-cookie"})
         counts["authorization"] += bool(names & {"authorization", "proxy-authorization"})
-        counts["query"] += bool(url.query or objects(request, "queryString"))
+        counts["query"] += bool(url.query or objects(request, "queryString") or redirect_query)
         counts["request_body"] += "postData" in request
         counts["response_body"] += "text" in response.get("content", {})
     return counts

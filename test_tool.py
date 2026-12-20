@@ -74,3 +74,28 @@ class CliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertEqual(result.stdout, "")
             self.assertEqual(result.stderr, "Cannot read or interpret HAR input.\n")
+
+    def test_redirect_queries_count_once_per_entry(self):
+        import json
+        target = "/callback?code=canary"
+        location = {"name": "LoCaTiOn", "value": target}
+        cases = [
+            ("/", {"redirectURL": target}, 1),
+            ("/", {"headers": [location]}, 1),
+            ("/", {"redirectURL": target, "headers": [location]}, 1),
+            ("/?state=canary", {"redirectURL": target}, 1),
+            ("/", {"redirectURL": "/callback#fragment?code=canary"}, 0),
+            ("/", {"redirectURL": ""}, 0),
+        ]
+        for url, response, expected in cases:
+            with self.subTest(response_keys=list(response), url_has_query="?" in url):
+                entry = {"request": {"url": url}, "response": response}
+                path = self.input_file(json.dumps({"log": {"entries": [entry]}}).encode())
+                result = self.run_tool(path)
+                self.assertEqual(result.returncode, 0)
+                self.assertNotIn("canary", result.stdout + result.stderr)
+                self.assertEqual(json.loads(result.stdout)["query"], expected)
+                summary = self.run_tool("--support-summary", path)
+                self.assertEqual(summary.returncode, 0)
+                self.assertNotIn("canary", summary.stdout + summary.stderr)
+                self.assertIn(f"Entries with query parameters: {expected}", summary.stdout)

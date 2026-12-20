@@ -29,6 +29,8 @@ Before sharing a browser network capture, count the entries that contain common 
 
 Run `python3 tool.py examples/example.har`. The JSON output reports one entry with a query and one with a captured response body. Each category counts entries, so several matching headers on one entry count once. Empty recorded bodies still count. Cookie detection includes cookie arrays and standard Cookie and Set-Cookie headers.
 
+The query count includes the request URL, the request’s `queryString` list and response redirects recorded in `redirectURL` or a `Location` header. A redirect can contain an [OAuth authorization code](https://www.rfc-editor.org/rfc/rfc6749#section-4.1.2) even when the capture ends before the browser follows it. Each entry counts once, even if both redirect fields contain the same URL. URL fragments are outside this count and may also contain private data.
+
 ## Prepare a support ticket
 
 In Chrome DevTools, open the Network panel, reproduce the issue, and choose **Export HAR (sanitized)** in the toolbar. This export filters common credential headers. URLs, query parameters and bodies may still hold sensitive information. [Chrome DevTools export guide](https://developer.chrome.com/docs/devtools/network/reference/#save-as-har)
