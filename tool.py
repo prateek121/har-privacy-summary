@@ -22,7 +22,10 @@ def summarize(document, *, include_fragments=False):
         counts["fragment"] = 0
     for entry in entries:
         request, response = entry["request"], entry["response"]
+        if not isinstance(request["url"], str) or not isinstance(response.get("content", {}), dict):
+            raise ValueError
         url = urlsplit(request["url"])
+        parameters = objects(request, "queryString")
         response_headers = objects(response, "headers")
         headers = objects(request, "headers") + response_headers
         targets = [response.get("redirectURL", "")]
@@ -38,7 +41,7 @@ def summarize(document, *, include_fragments=False):
         counts["entries"] += 1
         counts["cookies"] += bool(cookies or names & {"cookie", "set-cookie"})
         counts["authorization"] += bool(names & {"authorization", "proxy-authorization"})
-        counts["query"] += bool(url.query or objects(request, "queryString") or redirect_query)
+        counts["query"] += bool(url.query or parameters or redirect_query)
         counts["request_body"] += "postData" in request
         counts["response_body"] += "text" in response.get("content", {})
     return counts

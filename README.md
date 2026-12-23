@@ -53,6 +53,30 @@ python3 tool.py --support-summary --include-fragments capture.har
 
 The check counts each entry once across the request URL, response `redirectURL` and response `Location` headers. In JSON mode the optional key is `fragment`. [Some OAuth flows](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.1.2) put tokens after `#`. Ordinary page anchors and application routes also count. Review these entries locally before sharing a capture. The tool does not inspect the fragment for credentials or print its value.
 
+## Combine browser and incident counts
+
+A support team can describe an incident without attaching the browser capture or log. Try the synthetic login example from this checkout.
+
+```sh
+python3 tool.py --include-fragments examples/support-ticket.har
+```
+
+Expect two entries, one in each disclosure category. The host, query, redirect fragment, cookie, authorization value and bodies contain dummy private markers. None should appear in the JSON.
+
+For a combined ticket draft, clone [Incident Log Redactor](https://github.com/prateek121/incident-log-redactor#prepare-a-support-ticket-from-a-log-and-a-har) alongside this repository in a new directory. Run this in Bash with Python 3.9+.
+
+```bash
+git clone https://github.com/prateek121/har-privacy-summary.git
+git clone https://github.com/prateek121/incident-log-redactor.git
+cd incident-log-redactor
+set -o pipefail
+review_dir=$(mktemp -d) || exit 2
+python3 ../har-privacy-summary/tool.py --include-fragments ../har-privacy-summary/examples/support-ticket.har |
+  python3 tool.py examples/support-ticket.log.txt "$review_dir/review.log" --har-summary -
+```
+
+The pipe carries seven numeric fields. The draft reports that two of four log lines changed and includes `human_review_required: true`. Review the counts before sharing. Keep the original files and `$review_dir/review.log` private. The review copy still contains a synthetic local-only marker. An invalid capture produces no draft.
+
 ## Limits
 
 A HAR can also contain private information in hostnames, URL paths, custom headers and arbitrary extensions. A zero count cannot certify a capture for sharing. Review or redact the actual file separately. This tool reads the capture into memory and leaves it intact. Exit 0 indicates a completed summary and exit 2 indicates an input error.

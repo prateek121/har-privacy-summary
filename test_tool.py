@@ -6,6 +6,28 @@ from pathlib import Path
 
 
 class CliTests(unittest.TestCase):
+    def test_ticket_contract(self):
+        import json
+        capture = Path(__file__).parent / "examples" / "support-ticket.har"
+        result = self.run_tool("--include-fragments", capture)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(json.loads(result.stdout), {
+            "entries": 2, "authorization": 1, "cookies": 1, "query": 1,
+            "request_body": 1, "response_body": 1, "fragment": 1})
+        self.assertEqual(result.stderr, "")
+        self.assertNotIn("private-", result.stdout)
+
+    def test_malformed_ticket_data_does_not_produce_counts(self):
+        import json
+        for entry in ({"request": {"url": None}, "response": {}},
+                      {"request": {"url": "/?key=private-marker", "queryString": {}}, "response": {}},
+                      {"request": {"url": "/"}, "response": {"content": "private-marker"}}):
+            file = self.input_file(json.dumps({"log": {"entries": [entry]}}).encode())
+            result = self.run_tool("--include-fragments", file)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, "")
+            self.assertNotIn("private-marker", result.stderr)
+
     def run_tool(self, *args):
         return subprocess.run([sys.executable, str(Path(__file__).with_name("tool.py")), *args],
                               capture_output=True, text=True)
